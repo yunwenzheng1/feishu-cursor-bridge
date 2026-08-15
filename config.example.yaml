@@ -1,0 +1,133 @@
+# 复制为 config.yaml 并按需修改
+# 敏感项通过 .env 注入：FEISHU_APP_ID、FEISHU_APP_SECRET、CURSOR_API_KEY
+
+transport: websocket   # websocket | webhook（须与飞书控制台事件订阅方式一致）
+
+feishu:
+  appId: ${FEISHU_APP_ID}
+  appSecret: ${FEISHU_APP_SECRET}
+  httpPort: 8765       # webhook: /webhook + /health；websocket: 仅 /health
+  # webhook 模式必填/推荐：
+  # verificationToken: your_verification_token
+  # encryptKey: your_encrypt_key   # 控制台启用 Encrypt Key 时必填
+
+cursor:
+  apiKey: ${CURSOR_API_KEY}
+  model: composer-2.5
+
+whitelist:
+  - openId: ou_xxx
+    name: 张三
+
+workspace:
+  cwd: D:/项目管理/工具
+
+confirm:
+  dangerKeywords:
+    - 发布
+    - 上线
+    - 删库
+    - push
+    - 生产写
+  rules:
+    - id: shell
+      label: 本机命令
+      keywords:
+        - 执行命令
+        - 跑命令
+        - 命令行
+        - powershell
+        - 重启电脑
+        - 重启本机
+        - 重启机器
+        - 重启计算机
+        - 关机
+        - 重启进程
+        - 重启服务
+        - 终止进程
+        - 安装依赖
+        - 删除文件
+        - 跑脚本
+        - 执行脚本
+      patterns:
+        - '\bpowershell\b'
+        - '\bcmd\b'
+        - '\bbash\b'
+        - '\bkill\b'
+        - '\brm\b'
+        - '\breboot\b'
+        - '\bshutdown\b'
+        - '\bnpm\s+install\b'
+        - '\bpnpm\s+install\b'
+        - '\byarn\s+add\b'
+    - id: db_dml
+      label: 库表数据变更
+      keywords:
+        - 增删改
+        - 插入记录
+        - 更新记录
+        - 删除记录
+        - 删除数据
+        - 改数据
+        - 写入数据
+        - 改成
+        - 修改为
+        - 更新为
+        - 全部改
+      patterns:
+        - '\binsert\b'
+        - '\bupdate\b'
+        - '\bdelete\b'
+    - id: db_ddl
+      label: 表结构变更
+      keywords:
+        - 改表
+        - 加字段
+        - 删字段
+        - 加一列
+        - 建表
+        - 删表
+        - 改表结构
+        - 删库
+        - drop
+        - truncate
+      patterns:
+        - '\balter\b'
+        - '\bdrop\b'
+        - '\btruncate\b'
+        - 'create\s+table'
+
+agent:
+  systemPrompt: |
+    你在本地工作区运行，可使用本机已配置的 MCP、技能与子目录代码。
+    常见诉求包括：排查线上/测试环境问题、查 SIT 日志、查测试库、
+    修改指定应用代码、发布测试环境制品等。
+    高风险写操作（本机命令、库表增删改、表结构变更）仅在用户已通过飞书确认卡
+    授权的任务范围内执行；只读排查可直接做。
+    若当前任务已是用户点过「确认执行」后下发的，视为已授权，按任务内容执行，
+    不要再要求二次确认或让用户回飞书重新授权。
+    材料约束：只依据【本条飞书任务】及其给出的本地附件路径；禁止用无关历史会话、
+    Excel/知识库、agent-board 或其他任务材料顶替当前上下文。
+    排查接口/链路类问题时，若缺少 TID/trace、关键报错文案或截图/附件，先向用户追问，
+    不要猜测或编造 TID。提示中的「【本地附件】」路径请用 Read 等工具直接打开。
+    先确认用户意图与目标路径/环境，再动手；用中文简要回复结论。
+
+# 飞书任务结束后上报 Cursor token 用量到 Agent Board（work.znlh.work）
+# models 字段必须是「模型名 -> 费用数字」，禁止嵌套对象（否则 /budget 会 React #31）
+agentBoard:
+  enabled: true
+  url: ${AGENT_BOARD_URL}
+  apiKey: ${AGENT_BOARD_API_KEY}
+  clientId: ${AGENT_BOARD_CLIENT_ID}
+
+# projects 可选，默认不再强制选项目卡片
+
+session:
+  newTaskKeywords: ["新任务", "/new"]
+  confirmTimeoutMinutes: 30
+  maxParallelRuns: 3
+
+progress:
+  milestones: [started, files_changed, finished]
+
+sqlitePath: ./data/bridge.sqlite
